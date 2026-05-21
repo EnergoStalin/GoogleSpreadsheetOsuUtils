@@ -1,14 +1,23 @@
+enum Ruleset {
+  osu = 'osu',
+  taiko = 'taiko',
+  ctb = 'fruits',
+  mania = 'mania',
+}
+
 namespace Config {
   const properties = PropertiesService.getDocumentProperties();
-  export const baseUrl = 'https://osu.ppy.sh/api';
+  export const baseUrl = 'https://osu.ppy.sh/api/v2';
 
-  export function getApiKey(): string {
-    return properties.getProperty('APIv1 key') ?? '';
-  }
-  export function setApiKey(value: string): void {
-    setPropertyOrDeleteIfNull('APIv1 key', value);
-  }
+  export function getClientCredentials(): ClientCredentials | null {
+    const prop = properties.getProperty('APIv2');
+    if (!prop) return null;
 
+    return JSON.parse(prop);
+  }
+  export function setClientCredentials(credentials: ClientCredentials | undefined): void {
+    setPropertyOrDeleteIfNull('APIv2', JSON.stringify(credentials));
+  }
   export function getGameModeGlobal(): string | null {
     return properties.getProperty('gameMode');
   }
@@ -16,16 +25,13 @@ namespace Config {
     const id = SpreadsheetApp.getActiveSheet().getSheetId();
     return properties.getProperty(`gameMode/${id}`);
   }
-  export function getGameMode(): string {
-    return getGameModeScoped() ?? getGameModeGlobal() ?? '0';
+  export function getGameMode(): string | null {
+    return getGameModeScoped() ?? getGameModeGlobal();
   }
-  /**
-   * @param {string} value (0 = osu!, 1 = Taiko, 2 = CtB, 3 = osu!mania)
-   */
-  export function setGameModeGlobal(value: string): void {
+  export function setGameModeGlobal(value: Ruleset): void {
     setPropertyOrDeleteIfNull('gameMode', value);
   }
-  export function setGameModeScoped(value: string): void {
+  export function setGameModeScoped(value: Ruleset): void {
     const id = SpreadsheetApp.getActiveSheet().getSheetId();
     setPropertyOrDeleteIfNull(`gameMode/${id}`, value);
   }
@@ -51,8 +57,12 @@ namespace Config {
     setPropertyOrDeleteIfNull('ignoreCached', value ? '1' : '0');
   }
 
-  function setPropertyOrDeleteIfNull(key: string, val: string): void {
-    if (val) {
+  export function setPropertyOrDeleteIfNull(
+    key: string,
+    val: string,
+    check: (v: string) => boolean = ((v) => !!v)
+  ): void {
+    if (check(val)) {
       properties.setProperty(key, val);
     } else {
       properties.deleteProperty(key);

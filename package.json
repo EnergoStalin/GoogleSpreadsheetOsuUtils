@@ -12,12 +12,12 @@
     "posttest": "pnpm run lint"
   },
   "devDependencies": {
-    "@google/clasp": "3.0.3-alpha",
-    "@types/google-apps-script": "^1.0.97",
-    "@types/node": "^22.7.5",
-    "gts": "^6.0.2",
+    "@google/clasp": "^3.3.0",
+    "@types/google-apps-script": "^2.0.8",
+    "@types/node": "^24.12.4",
+    "gts": "^7.0.0",
     "import": "^0.0.6",
-    "multi-clasp2": "^3.0.21",
-    "typescript": "^5.1.6"
+    "multi-clasp2": "^4.1.1",
+    "typescript": "^5.9.3"
   }
 }

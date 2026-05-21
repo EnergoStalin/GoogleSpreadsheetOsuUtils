@@ -19,21 +19,25 @@ function applyOpts(url: string, opts: SSO) {
   return tmp;
 }
 
+function jSONRequest(url: string, params: GoogleAppsScript.URL_Fetch.URLFetchRequestOptions = {}) {
+  const res = UrlFetchApp.fetch(url, params);
+  if (res.getResponseCode() !== 200)
+    throw new Error(`Peppy responded with code ${res.getResponseCode()} you baka. Responce body: ${res.getContentText()}`);
+  const text = res.getContentText('UTF8');
+  const json = JSON.parse(text);
+  if (json) return json;
+
+  const error = `Api error: ${url} ${text} ${json}`;
+  Logger.log(error);
+  throw new Error(error);
+}
+
 /**
  * Perform json request to url, parse and returns first object in array.
  * Also logging api errors
  */
 function jSONArrayRequestGetFirst(url: string): SSO {
-  const res = UrlFetchApp.fetch(url);
-  if (res.getResponseCode() !== 200)
-    throw `Peppy responded with code ${res.getResponseCode()} you baka. Responce body: ${res.getContentText()}`;
-  const text = res.getContentText('UTF8');
-  const json = JSON.parse(text)[0];
-  if (json) return json;
-
-  const error = `Api error: ${url} ${text} ${json}`;
-  Logger.log(error);
-  throw error;
+  return jSONRequest(url)[0];
 }
 
 function checkApiKey(key: string): boolean {
@@ -52,10 +56,10 @@ function checkApiKey(key: string): boolean {
   }
 }
 
-function addApiKey(opts: SSO): SSO {
+function addApiKey(opts: SSO = {}): SSO {
   return {
     ...opts,
-    k: Config.getApiKey(),
+    k: Store.getApiKey(),
   };
 }
 

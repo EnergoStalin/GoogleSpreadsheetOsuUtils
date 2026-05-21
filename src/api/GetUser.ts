@@ -40,13 +40,15 @@ function _getUserCached(name: string) {
 }
 
 function _getUser(name: string) {
+  const mode = Config.getGameMode();
+  let url = `${Config.baseUrl}/user/${name}`;
+
+  if (mode) url += `/${mode}`;
+
   const user = jSONArrayRequestGetFirst(
     applyOpts(
-      `${Config.baseUrl}/get_user`,
-      addApiKey({
-        u: name,
-        m: Config.getGameMode(),
-      }),
+      url,
+      addApiKey(),
     ),
   );
 

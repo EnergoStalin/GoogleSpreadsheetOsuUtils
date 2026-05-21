@@ -6,7 +6,7 @@ function onOpen() {
   UI.createAddonMenu()
     .addSubMenu(
       UI.createMenu('osu!API Management')
-        .addItem('Set API key', 'showKeyStoringPrompt')
+        .addItem('Client Credentials', 'showClientCredentialsPrompt')
         .addSubMenu(
           renderGameModeMenu(
             'Global Game Mode',
@@ -21,7 +21,7 @@ function onOpen() {
             Config.getGameModeScoped,
           ),
         )
-        .addItem('Remove API key', 'removeKeyStoringPrompt'),
+        .addItem('Remove client credentials', 'removeClientCredentialsPrompt'),
     )
     .addSubMenu(
       UI.createMenu('Cache')
@@ -56,65 +56,67 @@ function renderGameModeMenu(
 }
 
 function setSTDModeGlobal() {
-  Config.setGameModeGlobal('0');
+  Config.setGameModeGlobal(Ruleset.osu);
 }
 function setTaikoModeGlobal() {
-  Config.setGameModeGlobal('1');
+  Config.setGameModeGlobal(Ruleset.taiko);
 }
 function setCTBModeGlobal() {
-  Config.setGameModeGlobal('2');
+  Config.setGameModeGlobal(Ruleset.ctb);
 }
 function setManiaModeGlobal() {
-  Config.setGameModeGlobal('3');
+  Config.setGameModeGlobal(Ruleset.mania);
 }
 
 function setSTDModeScoped() {
-  Config.setGameModeScoped('0');
+  Config.setGameModeScoped(Ruleset.osu);
 }
 function setTaikoModeScoped() {
-  Config.setGameModeScoped('1');
+  Config.setGameModeScoped(Ruleset.taiko);
 }
 function setCTBModeScoped() {
-  Config.setGameModeScoped('2');
+  Config.setGameModeScoped(Ruleset.ctb);
 }
 function setManiaModeScoped() {
-  Config.setGameModeScoped('3');
+  Config.setGameModeScoped(Ruleset.mania);
 }
 
 /**
  * Prompt & check & save api key from storage
  */
-function showKeyStoringPrompt() {
+function showClientCredentialsPrompt() {
   const UI = SpreadsheetApp.getUi();
 
-  if (Config.getApiKey() !== '')
+  if (Config.getClientCredentials() != null)
     if (
       UI.alert(
-        'An API key already exists, do you want to overwrite it?',
+        'Client credentials already exists, do you want to overwrite it?',
         UI.ButtonSet.YES_NO,
       ) === UI.Button.NO
     )
       return;
 
-  // Prompt for api key
-  const res = UI.prompt(
-    "Please enter your osu! APIv1 key (create one using http://osu.ppy.sh/p/api if you don't have it)",
-    'Please enter your API key:',
-    UI.ButtonSet.OK_CANCEL,
-  );
+  const title = "APIv2 key id (create oauth application in https://osu.ppy.sh/home/account/edit if you don't have it already)";
 
-  // If cancelled return
-  if (res.getSelectedButton() !== UI.Button.OK) return;
-  const apiKey = res.getResponseText();
+  const key_id_prompt = UI.prompt(title, 'id', UI.ButtonSet.OK_CANCEL);
+  if (key_id_prompt.getSelectedButton() !== UI.Button.OK) return;
 
-  if (checkApiKey(apiKey)) {
-    Config.setApiKey(apiKey);
+  const key_secret_prompt = UI.prompt(title, 'key', UI.ButtonSet.OK_CANCEL);
+  if (key_secret_prompt.getSelectedButton() !== UI.Button.OK) return;
+
+  const id = key_id_prompt.getResponseText();
+  const secret = key_secret_prompt.getResponseText();
+
+  try {
+    Auth.getTokenFromClientCredentials({ id, secret });
+    Config.setClientCredentials({ id, secret });
     UI.alert(
-      'Your API key is working correctly and has been stored for use in this spreadsheet.',
+      'Your credentials is correct!',
     );
-  } else {
+  } catch(ex) {
+    Logger.log(ex);
     UI.alert(
-      'Your API key did not work, plase check that it is correct and try again.',
+      'Incorrect credentials! Check and try again!',
     );
   }
 }
@@ -122,19 +124,19 @@ function showKeyStoringPrompt() {
 /**
  * Prompt & removing api key from storage
  */
-function removeKeyStoringPrompt() {
+function removeClientCredentialsPrompt() {
   const UI = SpreadsheetApp.getUi();
 
   if (
     UI.alert(
-      'Are you sure you want to remove the stored API key?',
+      'Are you sure you want to remove the your client credentials?',
       UI.ButtonSet.YES_NO,
     ) === UI.Button.NO
   )
     return;
 
-  Config.setApiKey('');
-  UI.alert('The key has been removed successfully.');
+  Config.setClientCredentials(undefined);
+  UI.alert('Client credentials has been removed successfully.');
 }
 
 function setCacheExpiryTime() {

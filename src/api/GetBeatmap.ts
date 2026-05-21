@@ -73,12 +73,8 @@ function _getBeatmapCached(data: BeatmapData) {
 function _getBeatmap(data: BeatmapData) {
   const beatmap = jSONArrayRequestGetFirst(
     applyOpts(
-      `${Config.baseUrl}/get_beatmaps`,
-      addApiKey({
-        b: `${data.bmid}`,
-        m: Config.getGameMode(),
-        limit: '1',
-      }),
+      `${Config.baseUrl}/beatmaps/${data.bmid}`,
+      addApiKey(),
     ),
   );
   if (!beatmap) return;
